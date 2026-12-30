@@ -1,0 +1,51 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 430">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0b8"/>
+      <stop offset="50%" stop-color="#e8b94f"/>
+      <stop offset="100%" stop-color="#a96d20"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="200" cy="145" r="100" fill="#102c52" stroke="url(#gold)" stroke-width="5"/>
+  <path d="M110 145 Q200 65 290 145 M110 145 Q200 225 290 145"
+        fill="none" stroke="#75a9e8" stroke-width="2"/>
+  <path d="M200 45 V245 M100 145 H300"
+        stroke="#75a9e8" stroke-width="1.5" opacity=".6"/>
+
+  <g fill="none" stroke="url(#gold)" stroke-width="7" stroke-linecap="round">
+    <path d="M95 235 Q45 170 90 90"/>
+    <path d="M305 235 Q355 170 310 90"/>
+  </g>
+
+  <g fill="url(#gold)">
+    <path d="M83 205 Q45 185 62 165 Q92 176 83 205"/>
+    <path d="M78 160 Q40 140 62 120 Q88 133 78 160"/>
+    <path d="M93 115 Q70 80 96 72 Q116 96 93 115"/>
+    <path d="M317 205 Q355 185 338 165 Q308 176 317 205"/>
+    <path d="M322 160 Q360 140 338 120 Q312 133 322 160"/>
+    <path d="M307 115 Q330 80 304 72 Q284 96 307 115"/>
+  </g>
+
+  <text x="200" y="180" text-anchor="middle"
+        font-family="Georgia,serif" font-size="125"
+        font-weight="bold" fill="url(#gold)">G</text>
+
+  <path d="M95 255 Q145 225 200 265 Q255 225 305 255
+           L305 285 Q250 250 200 290 Q150 250 95 285 Z"
+        fill="url(#gold)" stroke="#b98536" stroke-width="2"/>
+
+  <path d="M200 30 L207 45 L200 60 L193 45 Z" fill="url(#gold)"/>
+
+  <text x="200" y="345" text-anchor="middle"
+        font-family="Georgia,serif" font-size="39"
+        fill="url(#gold)">Gracognitia</text>
+
+  <path d="M45 365 H355" stroke="url(#gold)" stroke-width="2"/>
+  <text x="200" y="395" text-anchor="middle"
+        font-family="Georgia,serif" font-size="13"
+        font-style="italic" fill="#f3dfb1">
+    A World of Knowledge
+  </text>
+</svg>
