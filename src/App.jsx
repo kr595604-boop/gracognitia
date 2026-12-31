@@ -110,100 +110,114 @@ function App() {
     };
   }, [search, wikiLanguage, article, selectedLanguage]);
 
-  async function handleSearch(event, queryOverride) {
-    if (event) event.preventDefault();
+async function handleSearch(event, queryOverride) {
+  if (event) event.preventDefault();
 
     const query = (queryOverride ?? search).trim();
     if (!query) return;
 
-    setSearch(query);
-    setArticle(null);
-    setShowSuggestions(false);
-    setLoading(true);
-    setMessage("");
-    setResults([]);
-    setTimeout(() => {
-  document
-    .getElementById("search-results")
-    ?.scrollIntoView({ behavior: "smooth", block: "start" });
-}, 100);
+  setSearch(query);
+  setArticle(null);
+  setShowSuggestions(false);
+  setLoading(true);
+  setMessage("");
+  setResults([]);
 
-    setSearchHistory((previous) => [
-      query,
-      ...previous.filter(
-        (item) => item.toLowerCase() !== query.toLowerCase()
-      ),
-    ].slice(0, 10));
+  setSearchHistory((previous) => [
+    query,
+    ...previous.filter(
+      (item) => item.toLowerCase() !== query.toLowerCase()
+    ),
+  ].slice(0, 10));
 
-    try {
-      const url =
-        `https://${wikiLanguage}.wikipedia.org/w/api.php?` +
-        `action=query&list=search&srsearch=${encodeURIComponent(query)}` +
-        `&srlimit=10&format=json&origin=*`;
+  try {
+    const searchTerms = [query];
 
-      const response = await fetch(url);
-      if (!response.ok) throw new Error("Search request failed");
-
-      const data = await response.json();
-      const items = data.query?.search || [];
-
-      if (items.length === 0) {
-        setMessage(
-          hindi
-            ? "कोई परिणाम नहीं मिला। कृपया दूसरा शब्द खोजें।"
-            : "No results found. Try another search."
-        );
-        return;
-      }
-
-      const detailedResults = await Promise.all(
-        items.slice(0, 8).map(async (item) => {
-          try {
-            const detailUrl =
-              `https://${wikiLanguage}.wikipedia.org/w/api.php?` +
-              `action=query&prop=extracts|pageimages&exintro=1&explaintext=1` +
-              `&piprop=thumbnail&pithumbsize=500&pageids=${item.pageid}` +
-              `&format=json&origin=*`;
-
-            const detailResponse = await fetch(detailUrl);
-            const detailData = await detailResponse.json();
-            const page = detailData.query?.pages?.[item.pageid];
-
-            return {
-              pageid: item.pageid,
-              title: page?.title || item.title,
-              description:
-                page?.extract ||
-                item.snippet?.replace(/<[^>]*>/g, "") ||
-                "",
-              image: page?.thumbnail?.source || null,
-              source:
-                `https://${wikiLanguage}.wikipedia.org/?curid=${item.pageid}`,
-            };
-          } catch {
-            return {
-              pageid: item.pageid,
-              title: item.title,
-              description: item.snippet?.replace(/<[^>]*>/g, "") || "",
-              image: null,
-              source:
-                `https://${wikiLanguage}.wikipedia.org/?curid=${item.pageid}`,
-            };
-          }
-        })
+    if (/college|university|universities/i.test(query)) {
+      searchTerms.push(
+        "National Institutional Ranking Framework India",
+        "top universities and colleges in India"
       );
+    }
 
-      setResults(detailedResults);
-    } catch {
+    const searchResponses = await Promise.all(
+      searchTerms.map(async (term) => {
+        const url =
+          `https://${wikiLanguage}.wikipedia.org/w/api.php?` +
+          `action=query&list=search&srsearch=${encodeURIComponent(term)}` +
+          `&srlimit=10&format=json&origin=*`;
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Search failed");
+
+        const data = await response.json();
+        return data.query?.search || [];
+      })
+    );
+
+    const uniqueItems = [
+      ...new Map(
+        searchResponses.flat().map((item) => [item.pageid, item])
+      ).values(),
+    ];
+
+    if (uniqueItems.length === 0) {
       setMessage(
         hindi
-          ? "खोज में समस्या आई। अपना इंटरनेट कनेक्शन जाँचें।"
-          : "Something went wrong. Please check your internet connection."
+          ? "कोई परिणाम नहीं मिला। कृपया दूसरा शब्द खोजें।"
+          : "No results found. Try another search."
       );
-    } finally {
-      setLoading(false);
+      return;
     }
+
+    const detailedResults = await Promise.all(
+      uniqueItems.slice(0, 8).map(async (item) => {
+        try {
+          const detailUrl =
+            `https://${wikiLanguage}.wikipedia.org/w/api.php?` +
+            `action=query&prop=extracts|pageimages&exintro=1&explaintext=1` +
+            `&piprop=thumbnail&pithumbsize=500&pageids=${item.pageid}` +
+            `&format=json&origin=*`;
+
+          const detailResponse = await fetch(detailUrl);
+          const detailData = await detailResponse.json();
+          const page = detailData.query?.pages?.[item.pageid];
+
+          return {
+            pageid: item.pageid,
+            title: page?.title || item.title,
+            description:
+              page?.extract ||
+              item.snippet?.replace(/<[^>]*>/g, "") ||
+              "",
+            image: page?.thumbnail?.source || null,
+            source:
+              `https://${wikiLanguage}.wikipedia.org/?curid=${item.pageid}`,
+          };
+        } catch {
+          return {
+            pageid: item.pageid,
+            title: item.title,
+            description: item.snippet?.replace(/<[^>]*>/g, "") || "",
+            image: null,
+            source:
+              `https://${wikiLanguage}.wikipedia.org/?curid=${item.pageid}`,
+          };
+        }
+      })
+    );
+
+    setResults(detailedResults);
+  } catch {
+    setMessage(
+      hindi
+        ? "खोज में समस्या आई। अपना इंटरनेट कनेक्शन जाँचें।"
+        : "Something went wrong. Please check your internet connection."
+    );
+  } finally {
+    setLoading(false);
   }
+}
 
   async function openArticle(item) {
     setLoading(true);
