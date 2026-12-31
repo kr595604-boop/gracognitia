@@ -133,7 +133,29 @@ async function handleSearch(event, queryOverride) {
   ].slice(0, 10));
 
   try {
-    const searchTerms = [query];
+    const stopWords = new Set([
+      "what", "why", "when", "where", "who", "whom",
+      "which", "how", "is", "are", "was", "were",
+      "the", "a", "an", "of", "in", "on", "at",
+      "to", "for", "from", "with", "and", "or",
+      "does", "do", "did", "can", "could", "would",
+      "should", "explain", "tell", "me", "about",
+      "please", "भारत", "का", "की", "के", "है",
+      "क्या", "क्यों", "कैसे", "में", "और", "से"
+    ]);
+
+    const keywords = query
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .split(/\s+/)
+      .filter((word) => word.length > 1 && !stopWords.has(word));
+
+    const searchTerms = [
+      query,
+      keywords.join(" ")
+    ].filter((term, index, array) =>
+      term.trim() && array.indexOf(term) === index
+    );
 
     if (/college|university|universities/i.test(query)) {
       searchTerms.push(
@@ -173,7 +195,7 @@ async function handleSearch(event, queryOverride) {
     }
 
     const detailedResults = await Promise.all(
-      uniqueItems.slice(0, 8).map(async (item) => {
+      uniqueItems.slice(0, 12).map(async (item) => {
         try {
           const detailUrl =
             `https://${wikiLanguage}.wikipedia.org/w/api.php?` +
@@ -182,6 +204,8 @@ async function handleSearch(event, queryOverride) {
             `&pageids=${item.pageid}&format=json&origin=*`;
 
           const detailResponse = await fetch(detailUrl);
+          if (!detailResponse.ok) throw new Error("Details failed");
+
           const detailData = await detailResponse.json();
           const page = detailData.query?.pages?.[item.pageid];
 
@@ -209,15 +233,82 @@ async function handleSearch(event, queryOverride) {
       })
     );
 
-    setResults(detailedResults);
+    // Give priority to results matching the searched keywords.
+    function relevanceScore(item) {
+      const title = item.title.toLowerCase();
+      const description = item.description.toLowerCase();
 
-    const firstResult = detailedResults[0];
+      let score = 0;
 
-    if (firstResult) {
-      setAnswer(firstResult.description);
+      keywords.forEach((word) => {
+        if (title.includes(word)) score += 5;
+        if (description.includes(word)) score += 2;
+      });
+
+      if (title === query.toLowerCase()) score += 15;
+
+      return score;
     }
 
-  } catch {
+    const rankedResults = [...detailedResults].sort(
+      (a, b) => relevanceScore(b) - relevanceScore(a)
+    );
+
+    setResults(rankedResults);
+
+    // Select useful sentences for the Quick Overview.
+    const bestResult = rankedResults.find(
+      (item) => item.description.trim().length > 0
+    );
+
+    if (bestResult) {
+      const cleanText = bestResult.description
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const sentences = cleanText.match(/[^.!?।]+[.!?।]?/g) || [];
+
+      const scoredSentences = sentences
+        .map((sentence, index) => {
+          const lower = sentence.toLowerCase();
+          let score = 0;
+
+          keywords.forEach((word) => {
+            if (lower.includes(word)) score += 2;
+          });
+
+          if (index === 0) score += 1;
+
+          if (
+            /references|external links|bibliography|isbn|doi|coordinates/i
+              .test(sentence)
+          ) {
+            score -= 5;
+          }
+
+          return {
+            sentence: sentence.trim(),
+            score,
+            index,
+          };
+        })
+        .filter((item) => item.sentence.length > 35)
+        .sort((a, b) => b.score - a.score || a.index - b.index)
+        .slice(0, 3)
+        .sort((a, b) => a.index - b.index);
+
+      const overview = scoredSentences
+        .map((item) => item.sentence)
+        .join(" ");
+
+      setAnswer(
+        overview ||
+        sentences.slice(0, 3).join(" ").trim() ||
+        cleanText.slice(0, 700)
+      );
+    }
+
+  } catch (error) {
     setMessage(
       hindi
         ? "खोज में समस्या आई। अपना इंटरनेट कनेक्शन जाँचें।"
