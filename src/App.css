@@ -705,3 +705,26 @@ button {
     top: calc(100% - 35px);
   }
 }
+
+.answer-box {
+  background: linear-gradient(135deg, #fffdf7, #f5f0e5);
+  border: 1px solid #d8c69a;
+  border-left: 5px solid #b89552;
+  border-radius: 14px;
+  padding: 24px;
+  margin: 24px 0;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
+}
+
+.answer-box h3 {
+  color: #8b6b32;
+  font-size: 20px;
+  margin: 0 0 14px;
+}
+
+.answer-box p {
+  color: #343434;
+  font-size: 16px;
+  line-height: 1.8;
+  margin: 0;
+}

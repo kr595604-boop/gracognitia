@@ -31,6 +31,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [article, setArticle] = useState(null);
+  const [answer, setAnswer] = useState("");
 
   const hindi = selectedLanguage === "hi";
   const wikiLanguage = hindi ? "hi" : "en";
@@ -113,8 +114,8 @@ function App() {
 async function handleSearch(event, queryOverride) {
   if (event) event.preventDefault();
 
-    const query = (queryOverride ?? search).trim();
-    if (!query) return;
+  const query = (queryOverride ?? search).trim();
+  if (!query) return;
 
   setSearch(query);
   setArticle(null);
@@ -122,6 +123,7 @@ async function handleSearch(event, queryOverride) {
   setLoading(true);
   setMessage("");
   setResults([]);
+  setAnswer("");
 
   setSearchHistory((previous) => [
     query,
@@ -175,9 +177,9 @@ async function handleSearch(event, queryOverride) {
         try {
           const detailUrl =
             `https://${wikiLanguage}.wikipedia.org/w/api.php?` +
-            `action=query&prop=extracts|pageimages&exintro=1&explaintext=1` +
-            `&piprop=thumbnail&pithumbsize=500&pageids=${item.pageid}` +
-            `&format=json&origin=*`;
+            `action=query&prop=extracts|pageimages&explaintext=1` +
+            `&exchars=4000&piprop=thumbnail&pithumbsize=500` +
+            `&pageids=${item.pageid}&format=json&origin=*`;
 
           const detailResponse = await fetch(detailUrl);
           const detailData = await detailResponse.json();
@@ -208,6 +210,13 @@ async function handleSearch(event, queryOverride) {
     );
 
     setResults(detailedResults);
+
+    const firstResult = detailedResults[0];
+
+    if (firstResult) {
+      setAnswer(firstResult.description);
+    }
+
   } catch {
     setMessage(
       hindi
@@ -501,6 +510,13 @@ async function handleSearch(event, queryOverride) {
                   </p>
                 )}
                 {message && <p className="status-message">{message}</p>}
+
+{answer && (
+  <div className="answer-box">
+    <h3>{hindi ? "त्वरित जानकारी" : "Quick Overview"}</h3>
+    <p>{answer}</p>
+  </div>
+)}
 
                 <div className="results-grid">
                   {results.map((item) => (
