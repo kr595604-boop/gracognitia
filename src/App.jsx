@@ -111,12 +111,57 @@ function App() {
     };
   }, [search, wikiLanguage, article, selectedLanguage]);
 
+  useEffect(() => {
+    if (!loading && (results.length > 0 || message)) {
+      document.getElementById("search-results")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [loading, results, message]);
+
+  useEffect(() => {
+  window.history.replaceState({ view: "home" }, "", "/");
+
+  const handlePopState = (event) => {
+    const view = event.state?.view || "home";
+
+    if (view === "search") {
+      setArticle(null);
+      setSearch(event.state.query || "");
+      setTimeout(() => {
+        document.getElementById("search-results")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }, 100);
+    } else {
+      setArticle(null);
+      setResults([]);
+      setAnswer("");
+      setMessage("");
+      setSearch("");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  window.addEventListener("popstate", handlePopState);
+
+  return () => {
+    window.removeEventListener("popstate", handlePopState);
+  };
+}, []);
 async function handleSearch(event, queryOverride) {
   if (event) event.preventDefault();
 
   const query = (queryOverride ?? search).trim();
   if (!query) return;
 
+  window.history.pushState(
+  { view: "search", query },
+  "",
+  `/search?q=${encodeURIComponent(query)}`
+);
   setSearch(query);
   setArticle(null);
   setShowSuggestions(false);
@@ -372,6 +417,11 @@ async function handleSearch(event, queryOverride) {
           page?.thumbnail?.source ||
           item.image,
       });
+      window.history.pushState(
+  { view: "article", pageid: item.pageid },
+  "",
+  `/article/${item.pageid}`
+);
 
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
